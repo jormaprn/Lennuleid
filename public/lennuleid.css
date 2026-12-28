@@ -1,5 +1,5 @@
-@font-face{font-family:DM;src:url(./dm-sans.woff2);font-weight:100 1000;font-display:swap}
-@font-face{font-family:Fraunces;src:url(./fraunces.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:DM;src:url(./dm-sans.woff2?v=3);font-weight:100 1000;font-display:swap}
+@font-face{font-family:Fraunces;src:url(./fraunces.woff2?v=3);font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
 :root{--ink:#102942;--paper:#fbf9f2;--white:#fffefa;--line:#d6d9cd;--muted:#51656d;--sea:#006b68;--wash:#efefe5;--sun:#ffbf3e;--navy:#102942;--width:min(1160px,92%);--display:Fraunces,Georgia,serif}
 [data-theme=dark]{color-scheme:dark;--ink:#fff5da;--paper:#0e202e;--white:#172e3e;--line:#36515d;--muted:#b3c9ce;--wash:#1e3b4b;--sea:#76ded0}
