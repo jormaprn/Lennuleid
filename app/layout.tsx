@@ -1,3 +1,3 @@
 import './globals.css'
-export const metadata={icons:{icon:'/lennuleid.png?v=2',apple:'/lennuleid.png?v=2'},title:'LennuLeid · Tallinn, Riia ja Tartu',description:'Päeva soodsad lennud Tallinnast, Riiast ja Tartust'}
+export const metadata={icons:{icon:'/lennuleid.png',apple:'/lennuleid.png'},title:'LennuLeid · Tallinn, Riia ja Tartu',description:'Päeva soodsad lennud Tallinnast, Riiast ja Tartust'}
 export default function Layout({children}:{children:React.ReactNode}){return <html lang="et" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:`(function(){var t;try{t=localStorage.getItem('lennuleid-theme')}catch(e){}document.documentElement.dataset.theme=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'})()`}}/></head><body>{children}</body></html>}

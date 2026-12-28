@@ -6,7 +6,7 @@ type Props={fares:Flight[],selected:string,choose:(c:string)=>void,en:boolean,ca
 type Spot={code:string,x:number,y:number,count:number,amount:number,name:string}
 let geography:Promise<string[][]>|undefined
 export default function FlightMap({fares,selected,choose,en,cash,estimate}:Props){
- const [earth,load]=useState<string[][]>([]),[width,W]=useState(780),[open,show]=useState(false)
+ const [earth,load]=useState<string[][]>([]),[width,W]=useState(780),[open,show]=useState(true)
  const [camera,move]=useState<number[]|null>(null)
  const frame=useRef<HTMLDivElement>(null)
  const drag=useRef<number[]>([])
