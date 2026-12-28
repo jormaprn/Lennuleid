@@ -119,18 +119,18 @@ async function refresh(req:Request){
  await save(b,data)
  return Response.json(data)
 }
-const cors={'Access-Control-Allow-Origin':'https://jormaprn.github.io','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'x-sync, content-type','Access-Control-Max-Age':'3600'}
-export function OPTIONS(){return new Response(null,{status:204,headers:cors})}
+const cors=(req:Request)=>({'Vary':'Origin','Access-Control-Allow-Origin':req.headers.get('origin')==='https://lennuleid.pages.dev'?'https://lennuleid.pages.dev':'https://jormaprn.github.io','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'x-sync, content-type','Access-Control-Max-Age':'3600'})
+export function OPTIONS(req:Request){return new Response(null,{status:204,headers:cors(req)})}
 export async function POST(req:Request){
  const res=await refresh(req)
- if(new URL(req.url).searchParams.get('batch')!=='extra')Object.entries(cors).forEach(([k,v])=>res.headers.set(k,v))
+ if(new URL(req.url).searchParams.get('batch')!=='extra')Object.entries(cors(req)).forEach(([k,v])=>res.headers.set(k,v))
  return res
 }
-export async function GET(){
+export async function GET(req:Request){
  const status=(await getDb().select().from(checks)).filter(x=>!x.id.startsWith('lock-')).flatMap(x=>JSON.parse(x.body))
  const rows=status.flatMap(s=>s.rows.map((x:Record<string,unknown>)=>({...x,checked:s.time,seats:s.state?.includes('varasem hind')||Date.now()-Date.parse(s.time)>3600000?undefined:x.seats})))
  const day=today(),last=until(day)
  const current=rows.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000)
  const live=new Set(current.map(y=>y.src));current.push(...seed.filter(x=>!live.has(x.src)))
- return Response.json({sources,last,rows:current.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000&&x.seats!==0).map(x=>({...x,location:airports[x.c]})),status:status.filter(s=>s.src>=0).sort((a,b)=>a.src-b.src),today:day},{headers:{...cors,'Cache-Control':'no-store'}})
+ return Response.json({sources,last,rows:current.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000&&x.seats!==0).map(x=>({...x,location:airports[x.c]})),status:status.filter(s=>s.src>=0).sort((a,b)=>a.src-b.src),today:day},{headers:{...cors(req),'Cache-Control':'no-store'}})
 }

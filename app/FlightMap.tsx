@@ -7,6 +7,7 @@ type Spot={code:string,x:number,y:number,count:number,amount:number,name:string}
 let geography:Promise<string[][]>|undefined
 export default function FlightMap({fares,selected,choose,en,cash,estimate}:Props){
  const [earth,load]=useState<string[][]>([]),[width,W]=useState(780),[open,show]=useState(true)
+ useEffect(()=>{if(window.matchMedia("(max-width:820px)").matches)show(false)},[])
  const [camera,move]=useState<number[]|null>(null)
  const frame=useRef<HTMLDivElement>(null)
  const drag=useRef<number[]>([])
@@ -49,7 +50,7 @@ export default function FlightMap({fares,selected,choose,en,cash,estimate}:Props
   }
   if(best<Infinity)pins.push({x,y,l,t,s})
  }
- const pick=(key:string)=>choose(selected===key?'':key)
+ const pick=(key:string)=>{choose(selected===key?'':key);if(window.matchMedia('(max-width:820px)').matches)show(false)}
  const change=(factor:number)=>move([cx,cy,Math.max(world,Math.min(z*factor,12))])
  const title=(s:Spot)=>s.name+' · '+(en?'from ':'alates ')+(estimate?'≈ ':'')+cash(s.amount)
  return <div className="atlas">
