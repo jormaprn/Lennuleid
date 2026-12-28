@@ -1,6 +1,6 @@
-# Lennuleid ✈️
+# LennuLeid ✈️
 
-[Eestikeelne lennupakkumiste otsing](https://lennuleid-tll-rix-jp.jormaparn.chatgpt.site) Tallinnast, Tartust ja Riiast väljuvatele lendudele.
+[Lennuotsing eesti ja inglise keeles](https://jormaprn.github.io/Lennuleid/) Tallinnast, Tartust ja Riiast väljuvatele lendudele.
 
 - Vaata kuni 12 kuu pakkumisi ning filtreeri lennujaama, sihtkoha, kuupäeva ja lennufirma järgi.
 - Võrdle ühe suuna ja edasi-tagasi lende ning hinnangulist pagasikulu.
@@ -27,3 +27,10 @@ Rakenda migratsioon uue andmebaasi puhul üks kord. Ava terminalis kuvatud kohal
 - D1 sidumine kasutab nime `DB`. Avaldamiseks kasuta enda projekti ja andmebaasi.
 - Täiendavate pakkumiste import on vaikimisi suletud. Soovi korral määra serveris oma salajane `EXTRA_KEY`. Ära lisa seda kliendikoodi ega hoidlasse.
 - Algse lehe välised ajastatud otsingud ja isiklikud ChatGPT teavitused ei kandu kloonimisel üle.
+
+## GitHub Pages
+
+[Open LennuLeid](https://jormaprn.github.io/Lennuleid/) and select EN for English. The destination map shows the lowest matching price by country. Remaining seats are shown only when the source provides a count for that fare.
+
+Run `node scripts/pages.mjs` after installing the dependencies to regenerate the Pages bundle. The main branch serves index.html from its root. The live API runs separately. Forks must configure their own API origin and CORS policy. Map data licences are in public/map-licenses.txt.
+

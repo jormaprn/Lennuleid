@@ -2,7 +2,7 @@
 import {Moon,Sun} from 'lucide-react'
 import {useEffect,useState} from 'react'
 
-export default function Theme(){
+export default function Theme({en}:{en:boolean}){
  const [dark,setDark]=useState(false)
  useEffect(()=>{
    const media=window.matchMedia('(prefers-color-scheme: dark)')
@@ -24,7 +24,7 @@ export default function Theme(){
    setDark(next==='dark')
    try{localStorage.setItem('lennuleid-theme',next)}catch{}
  }
- return <button type="button" className="theme" aria-label="Tume režiim" aria-pressed={dark} title={dark?'Lülita sisse hele režiim':'Lülita sisse tume režiim'} onClick={toggle}>
+ return <button type="button" className="theme" aria-label={en?'Dark mode':'Tume režiim'} aria-pressed={dark} title={en?(dark?'Use light mode':'Use dark mode'):dark?'Lülita sisse hele režiim':'Lülita sisse tume režiim'} onClick={toggle}>
    <Moon aria-hidden="true"/><Sun aria-hidden="true"/>
  </button>
 }

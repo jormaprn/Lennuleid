@@ -1,3 +1,6 @@
+import places from './airports.json'
+import {seats} from './seats'
+const airports: Record<string,(string|number)[]>=places
 import {eq,sql} from 'drizzle-orm'
 import {env} from 'cloudflare:workers'
 import {until} from '../period'
@@ -17,7 +20,7 @@ function parse(html:string,src:number){
  const plain=clean(html).replace(/&mdash;|&#8212;/g,'–')
  for(const m of plain.matchAll(/(TLL|RIX)\s*[–—-]\s*([A-Z]{3}),\s*\w+\s+20\d\d,\s*(\d\d)\.(\d\d)\.(20\d\d):\s*From\s*€\s*(\d+(?:[.,]\d+)?)\s*Flight Type:\s*One Way/gi)){
  const d=m[5]+'-'+m[4]+'-'+m[3]
- if(names[m[2]]&&!rows.some(x=>x.d===d))rows.push({o:m[1],c:m[2],air:'airBaltic',p:Number(m[6].replace(',','.')),city:names[m[2]],d,src,seen})
+ if(names[m[2]]&&!rows.some(x=>x.d===d))rows.push({o:m[1],c:m[2],air:'airBaltic',p:Number(m[6].replace(',','.')),city:names[m[2]],d,src,seen,seats:seats(plain.slice(m.index!+m[0].length).split(/(?:TLL|RIX)\s*[–—-]/)[0].slice(0,100))})
  }
  }
  if(src===87){
@@ -32,7 +35,7 @@ function parse(html:string,src:number){
  const m=part.match(/^([A-Z]{3})\s+Tartu\s*[-–]\s*(.{1,55}?)\s+[ETKNRLP]\s+(\d{1,2}\.? [a-zäõüö]+\.? 20\d\d)\s*[–—-]\s*[ETKNRLP]\s+(\d{1,2}\.? [a-zäõüö]+\.? 20\d\d)\s+Alates\s+([\d ,.]+)\s*€/i)
  if(!m)continue
  const d=iso(m[3]),r=iso(m[4]),p=Number(m[5].replaceAll(' ','').replace(',','.'))
- if(d>seen&&r>d&&p>0)rows.push({o:'TAY',c:m[1],city:m[2],d,r,p,air:'Finnair',src,seen})
+ if(d>seen&&r>d&&p>0)rows.push({o:'TAY',c:m[1],city:m[2],d,r,p,air:'Finnair',src,seen,seats:seats(part.slice(m[0].length, m[0].length+100).split('Broneeri')[0])})
  }
  }
  if(src===13||src===14){
@@ -52,7 +55,7 @@ function parse(html:string,src:number){
  return y+suffix})
  const [d,r]=dates,p=parseFloat(price.replace(',','.'))
  if(dates.includes('')||!d||d<seen||!p||p<1||r&&r<=d||/[–—-]/.test(item)&&!r)continue
- rows.push({src,seen,o:src===13?'TLL':'RIX',c:name==='London'&&air==='airBaltic'?'LGW':name==='Istanbul'&&air==='Pegasus'?'SAW':city[1],city:city[2]||name,air,d,r,p})
+ rows.push({src,seen,o:src===13?'TLL':'RIX',c:name==='London'&&air==='airBaltic'?'LGW':name==='Istanbul'&&air==='Pegasus'?'SAW':city[1],city:city[2]||name,air,d,r,p,seats:seats(days.includes(',')?item:clean(tr))})
  }}}
  for(const m of html.matchAll(/<a\b[^>]*>([\s\S]{1,1600}?)<\/a>/gi)){
  const t=clean(m[1])
@@ -81,7 +84,7 @@ async function save(id:string,data:any){
  const body=JSON.stringify(data)
  await getDb().insert(checks).values({id,body}).onConflictDoUpdate({target:checks.id,set:{body}})
 }
-export async function POST(req:Request){
+async function refresh(req:Request){
  if(req.headers.get('x-sync')!=='1')return new Response('',{status:403})
  const b=new URL(req.url).searchParams.get('batch')
  if(b==='extra'){
@@ -90,7 +93,7 @@ export async function POST(req:Request){
  if(!expected||!supplied||supplied!==expected)return new Response('',{status:403})
  if(req.headers.get('x-check-only')==='1')return new Response(null,{status:204})
  const rows=await req.json() as any[]
- if(!Array.isArray(rows)||rows.length>2500||!rows.every(x=>x&&['TLL','RIX','TAY'].includes(x.o)&&/^[A-Z]{3}$/.test(x.c)&&typeof x.city==='string'&&typeof x.air==='string'&&Number.isInteger(x.src)&&sources[x.src]&&typeof x.p==='number'&&x.p>0&&/^20\d\d-\d\d-\d\d$/.test(x.d)&&x.d>=today()&&x.d<=until(today())&&(!x.r||x.r>x.d&&/^20\d\d-\d\d-\d\d$/.test(x.r))&&(!x.seats||Number.isInteger(x.seats))))return new Response('',{status:400})
+ if(!Array.isArray(rows)||rows.length>2500||!rows.every(x=>x&&['TLL','RIX','TAY'].includes(x.o)&&/^[A-Z]{3}$/.test(x.c)&&typeof x.city==='string'&&typeof x.air==='string'&&Number.isInteger(x.src)&&sources[x.src]&&typeof x.p==='number'&&x.p>0&&/^20\d\d-\d\d-\d\d$/.test(x.d)&&x.d>=today()&&x.d<=until(today())&&(!x.r||x.r>x.d&&/^20\d\d-\d\d-\d\d$/.test(x.r))&&(x.seats==null||Number.isInteger(x.seats)&&x.seats>=0&&x.seats<1000)))return new Response('',{status:400})
  await save('extra',[{src:-1,rows:rows.map(x=>({...x,seen:today()})),time:new Date().toISOString()}])
  return Response.json({count:rows.length})
  }
@@ -116,11 +119,18 @@ export async function POST(req:Request){
  await save(b,data)
  return Response.json(data)
 }
+const cors={'Access-Control-Allow-Origin':'https://jormaprn.github.io','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'x-sync, content-type','Access-Control-Max-Age':'3600'}
+export function OPTIONS(){return new Response(null,{status:204,headers:cors})}
+export async function POST(req:Request){
+ const res=await refresh(req)
+ if(new URL(req.url).searchParams.get('batch')!=='extra')Object.entries(cors).forEach(([k,v])=>res.headers.set(k,v))
+ return res
+}
 export async function GET(){
  const status=(await getDb().select().from(checks)).filter(x=>!x.id.startsWith('lock-')).flatMap(x=>JSON.parse(x.body))
- const rows=status.flatMap(s=>s.rows)
+ const rows=status.flatMap(s=>s.rows.map((x:Record<string,unknown>)=>({...x,checked:s.time,seats:s.state?.includes('varasem hind')||Date.now()-Date.parse(s.time)>3600000?undefined:x.seats})))
  const day=today(),last=until(day)
  const current=rows.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000)
  const live=new Set(current.map(y=>y.src));current.push(...seed.filter(x=>!live.has(x.src)))
- return Response.json({sources,last,rows:current.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000),status:status.filter(s=>s.src>=0).sort((a,b)=>a.src-b.src),today:day},{headers:{'Cache-Control':'no-store'}})
+ return Response.json({sources,last,rows:current.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000&&x.seats!==0).map(x=>({...x,location:airports[x.c]})),status:status.filter(s=>s.src>=0).sort((a,b)=>a.src-b.src),today:day},{headers:{...cors,'Cache-Control':'no-store'}})
 }
