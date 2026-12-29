@@ -1,3 +1,4 @@
+import {lookup,ryanair} from './times'
 import places from './airports.json'
 import {seats} from './seats'
 const airports: Record<string,(string|number)[]>=places
@@ -127,10 +128,18 @@ export async function POST(req:Request){
  return res
 }
 export async function GET(req:Request){
+ const params=new URL(req.url).searchParams
+ if(params.has('schedule')){
+  const o=params.get('o')||'',c=params.get('c')||'',d=params.get('d')||''
+  const home=['TLL','RIX','TAY']
+  if(!/^[A-Z]{3}$/.test(o)||!/^[A-Z]{3}$/.test(c)||!airports[o]||!airports[c]||(!home.includes(o)&&!home.includes(c))||!/^20\d\d-\d\d-\d\d$/.test(d)||d<today()||d>until(today()))return new Response(null,{status:400})
+  const times=await ryanair(o,c,d)
+  return Response.json(times,{headers:{...cors(req),'Cache-Control':times.length?'public, max-age=3600':'no-store'}})
+ }
  const status=(await getDb().select().from(checks)).filter(x=>!x.id.startsWith('lock-')).flatMap(x=>JSON.parse(x.body))
  const rows=status.flatMap(s=>s.rows.map((x:Record<string,unknown>)=>({...x,checked:s.time,seats:s.state?.includes('varasem hind')||Date.now()-Date.parse(s.time)>3600000?undefined:x.seats})))
  const day=today(),last=until(day)
  const current=rows.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000)
  const live=new Set(current.map(y=>y.src));current.push(...seed.filter(x=>!live.has(x.src)))
- return Response.json({sources,last,rows:current.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000&&x.seats!==0).map(x=>({...x,location:airports[x.c]})),status:status.filter(s=>s.src>=0).sort((a,b)=>a.src-b.src),today:day},{headers:{...cors(req),'Cache-Control':'no-store'}})
+ return Response.json({sources,last,rows:current.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000&&x.seats!==0).map(x=>({...x,...lookup(x),location:airports[x.c]})),status:status.filter(s=>s.src>=0).sort((a,b)=>a.src-b.src),today:day},{headers:{...cors(req),'Cache-Control':'no-store'}})
 }

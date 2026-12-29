@@ -156,3 +156,12 @@ html[data-theme=dark]{
  .shade>div>button:first-child{background:white}
  [data-theme=dark] .shade>div>button:first-child{background:var(--panel)}
 }
+.row .departureTimes{font-weight:600;color:var(--blue,#1461c9);font-variant-numeric:tabular-nums}
+.flightTimes{margin:10px 0 14px;padding:13px;border-radius:12px;background:#3686e80d;border:1px solid #6f98ce40;font-size:13px}
+.flightTimes strong{display:flex;align-items:center;gap:6px;line-height:1.35}
+.shade .flightTimes article{background:transparent;justify-content:space-between;align-items:flex-start;font-size:13px;line-height:1.6}
+.flightTimes b{text-align:right;font-variant-numeric:tabular-nums}
+.flightTimes b span,.shade .flightTimes a{display:block}
+.shade .flightTimes a{margin-top:8px}
+[data-theme=dark] .row .departureTimes{color:#92c7ff}
+.row small.departureTimes{display:block;line-height:1.4;white-space:normal}
