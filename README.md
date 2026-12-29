@@ -1,4 +1,4 @@
-# LennuLeid ✈️
+# FlyTreasure ✈️
 
 [Lennuotsing eesti ja inglise keeles](https://jormaprn.github.io/Lennuleid/) Tallinnast, Tartust ja Riiast väljuvatele lendudele.
 
@@ -30,7 +30,7 @@ Rakenda migratsioon uue andmebaasi puhul üks kord. Ava terminalis kuvatud kohal
 
 ## GitHub Pages
 
-[Open LennuLeid](https://jormaprn.github.io/Lennuleid/) and select EN for English. The destination map shows the lowest matching price by country. Remaining seats are shown only when the source provides a count for that fare.
+[Open FlyTreasure](https://jormaprn.github.io/Lennuleid/) and select EN for English. The destination map shows the lowest matching price by country. Remaining seats are shown only when the source provides a count for that fare.
 
 Run `node scripts/pages.mjs` after installing the dependencies to regenerate the Pages bundle. The main branch serves index.html from its root. The live API runs separately. Forks must configure their own API origin and CORS policy. Map data licences are in public/map-licenses.txt.
 
