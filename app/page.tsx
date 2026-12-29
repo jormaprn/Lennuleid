@@ -58,7 +58,7 @@ export default function Page(){
  useEffect(()=>{try{language(localStorage.getItem('lennuleid-lang')==='en')}catch{}},[])
  useEffect(()=>{
  document.documentElement.lang=en?'en':'et'
- document.title=en?'LennuLeid · Tallinn, Riga and Tartu':'LennuLeid · Tallinn, Riia ja Tartu'
+ document.title=en?'FlyTreasure · Tallinn, Riga and Tartu':'FlyTreasure · Tallinn, Riia ja Tartu'
  },[en])
  function switchLanguage(){language(!en);try{localStorage.setItem('lennuleid-lang',en?'et':'en')}catch{}}
 
@@ -135,7 +135,7 @@ export default function Page(){
  })})).filter(x=>x.dates.length)
  const mobileTags=[start&&(end?full(start)+' – '+full(end):full(start)),!start&&end&&(en?'Until ':'Kuni ')+full(end),back&&(en?'Return ':'Tagasi ')+full(back),trip&&(trip==='r'?t('Edasi-tagasi'):t('Üks suund')),n>1&&n+' '+t('reisijat'),bag&&(bag==='c'?t('Käsipagas igale reisijale'):bag==='h'?t('1 äraantav kohver'):t('Käsipagas ja 1 kohver'))].filter(Boolean)
  const last=data.status.map(x=>x.time).sort().pop()
- return <><header><nav><strong><img src="./lennuleid.png" width="42" height="42" alt=""/><span>Lennu<em>Leid</em></span></strong>{[t('Lennud'),t('Salvestatud')].map((l,i)=><button key={i} aria-pressed={tab===i} className={tab===i?'on':''} onClick={()=>{T(i);setFiltersOpen(false);selectCountry('');if(tab!==i){F('');E('');R('');Q('');O('');D('')}}}>{[<Plane key="a"/>,<Bookmark key="b"/>][i]}{l}{i===1&&saved.length>0?' '+saved.length:''}</button>)}<div className="utilities"><button type="button" className="lang" onClick={switchLanguage} title={en?'Eesti keel':'English'} aria-label={en?'Eesti keel':'English'}>{en?'ET':'EN'}</button><Theme en={en}/><button className="bell" onClick={()=>M('Graafik')} aria-label={t('Teavitused')}><Bell/></button></div></nav></header>
+ return <><header><nav><strong><img src="./lennuleid.png" width="42" height="42" alt=""/><span>Fly<em>Treasure</em></span></strong>{[t('Lennud'),t('Salvestatud')].map((l,i)=><button key={i} aria-pressed={tab===i} className={tab===i?'on':''} onClick={()=>{T(i);setFiltersOpen(false);selectCountry('');if(tab!==i){F('');E('');R('');Q('');O('');D('')}}}>{[<Plane key="a"/>,<Bookmark key="b"/>][i]}{l}{i===1&&saved.length>0?' '+saved.length:''}</button>)}<div className="utilities"><button type="button" className="lang" onClick={switchLanguage} title={en?'Eesti keel':'English'} aria-label={en?'Eesti keel':'English'}>{en?'ET':'EN'}</button><Theme en={en}/><button className="bell" onClick={()=>M('Graafik')} aria-label={t('Teavitused')}><Bell/></button></div></nav></header>
  <main><section><small><CalendarDays/>{data.today?new Date(data.today).toLocaleDateString(locale,{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}):t('Tallinn, Riia ja Tartu')}</small>
  <h1>{[t('Päeva lennuleiud'),t('Salvestatud lennud')][tab]}</h1>
  <p>{[t('Lennud Tallinnast, Riiast ja Tartust'),t('Selles brauseris meelde jäetud pakkumised')][tab]}</p>
