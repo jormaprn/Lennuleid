@@ -137,7 +137,7 @@ export default function Page(){
  const last=data.status.map(x=>x.time).sort().pop()
  return <><header><nav><strong><img src="./lennuleid.png" width="42" height="42" alt=""/><span>Fly<em>Treasure</em></span></strong>{[t('Lennud'),t('Salvestatud')].map((l,i)=><button key={i} aria-pressed={tab===i} className={tab===i?'on':''} onClick={()=>{T(i);setFiltersOpen(false);selectCountry('');if(tab!==i){F('');E('');R('');Q('');O('');D('')}}}>{[<Plane key="a"/>,<Bookmark key="b"/>][i]}{l}{i===1&&saved.length>0?' '+saved.length:''}</button>)}<div className="utilities"><button type="button" className="lang" onClick={switchLanguage} title={en?'Eesti keel':'English'} aria-label={en?'Eesti keel':'English'}>{en?'ET':'EN'}</button><Theme en={en}/><button className="bell" onClick={()=>M('Graafik')} aria-label={t('Teavitused')}><Bell/></button></div></nav></header>
  <main><section><small><CalendarDays/>{data.today?new Date(data.today).toLocaleDateString(locale,{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}):t('Tallinn, Riia ja Tartu')}</small>
- <h1>{[t('Päeva lennuleiud'),t('Salvestatud lennud')][tab]}</h1>
+ <h1>{[t('Soodsaimad lennuleiud'),t('Salvestatud lennud')][tab]}</h1>
  <p>{[t('Lennud Tallinnast, Riiast ja Tartust'),t('Selles brauseris meelde jäetud pakkumised')][tab]}</p>
  <div className="sync"><button className="blue" onClick={sync} disabled={progress>=0}><RefreshCw className={progress>=0?'spin':''}/>{progress>=0?t('Uuendan ')+Math.round(progress*100/checkCount)+'%':t('Värskenda')}</button><small><Clock3/>{last?t('Kontrollitud ')+time(last):t('Kontrollin hindu')}</small></div></section>
  {msg&&<aside role="status">{t(msg)}<button aria-label={t('Peida teade')} onClick={()=>A('')}><X/></button></aside>}
