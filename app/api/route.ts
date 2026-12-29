@@ -1,3 +1,4 @@
+import {collect} from './trip'
 import {lookup,ryanair} from './times'
 import places from './airports.json'
 import {seats} from './seats'
@@ -65,7 +66,9 @@ function parse(html:string,src:number){
  }
  const limit=until(seen);return {rows:rows.filter(x=>x.d>=seen&&x.d<=limit),hints}
 }
-async function scan(src:number){
+async function scan(src:number,prior?:any){
+ const trip=[0,25,26].includes(src)
+ if(trip&&prior?.trip&&Date.now()-Date.parse(prior.time)<1800000&&prior.trip.day===today())return prior
  let state='Ei saanud lugeda',rows:any[]=[],hints:string[]=[]
  try{
  const res=await fetch(sources[src],{signal:AbortSignal.timeout(10500),headers:{Accept:'text/html'},cache:'no-store'})
@@ -76,9 +79,15 @@ async function scan(src:number){
  while(html.length<1600000){const {done,value}=await reader.read();if(done)break;html+=dec.decode(value,{stream:true})}
  await reader.cancel()
  if(/captcha|just a moment|access denied/i.test(clean(html).slice(0,250)))state='Juurdepääs piiratud'
+ else if(trip){
+ const day=today(),details=await collect(html,src,day,until(day))
+ if(details.found&&!details.read&&prior?.trip?.day===day)return prior
+ return {src,state:details.offers.length+' leidu',rows,hints,time:new Date().toISOString(),trip:{...details,day}}
+ }
  else {({rows,hints}=parse(html,src));state=rows.length?rows.length+' leidu':hints.length?'Hinnavihjed':'Hinda ei tuvastatud'}
  }
  }catch{}
+ if(trip&&prior?.trip?.day===today())return prior
  return {src,state,rows,hints,time:new Date().toISOString()}
 }
 async function save(id:string,data:any){
@@ -107,10 +116,11 @@ async function refresh(req:Request){
  const [cached]=await getDb().select().from(checks).where(eq(checks.id,b))
  return Response.json(cached?JSON.parse(cached.body):[])
  }
- const data=await Promise.all(sources.slice(+b*9,+b*9+9).map((_,i)=>scan(+b*9+i)))
+
  const [previous]=await getDb().select().from(checks).where(eq(checks.id,b))
+ const old=previous?JSON.parse(previous.body):[]
+ const data=await Promise.all(sources.slice(+b*9,+b*9+9).map((_,i)=>scan(+b*9+i,old.find((v:{src:number})=>v.src===+b*9+i))))
  if(previous){
- const old=JSON.parse(previous.body)
  for(const x of data)if(!x.rows.length){
  const cached=old.find((s:{src:number})=>s.src===x.src)?.rows||[]
  x.rows=cached.filter((r:{seen:string,d:string})=>Date.parse(today())-Date.parse(r.seen)<=3*86400000&&r.d>=today())
@@ -141,5 +151,6 @@ export async function GET(req:Request){
  const day=today(),last=until(day)
  const current=rows.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000)
  const live=new Set(current.map(y=>y.src));current.push(...seed.filter(x=>!live.has(x.src)))
- return Response.json({sources,last,rows:current.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000&&x.seats!==0).map(x=>({...x,...lookup(x),location:airports[x.c]})),status:status.filter(s=>s.src>=0).sort((a,b)=>a.src-b.src),today:day},{headers:{...cors(req),'Cache-Control':'no-store'}})
+ const offers=status.flatMap(s=>s.trip?.day===day?s.trip.offers:[]).map(x=>({...x,location:airports[x.c]}))
+ return Response.json({offers,sources,last,rows:current.filter(x=>x.d>=day&&x.d<=last&&Date.parse(day)-Date.parse(x.seen)<=3*86400000&&x.seats!==0).map(x=>({...x,...lookup(x),location:airports[x.c]})),status:status.filter(s=>s.src>=0).sort((a,b)=>a.src-b.src),today:day},{headers:{...cors(req),'Cache-Control':'no-store'}})
 }

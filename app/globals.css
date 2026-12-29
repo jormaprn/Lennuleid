@@ -165,3 +165,11 @@ html[data-theme=dark]{
 .shade .flightTimes a{margin-top:8px}
 [data-theme=dark] .row .departureTimes{color:#92c7ff}
 .row small.departureTimes{display:block;line-height:1.4;white-space:normal}
+
+.deals{background:var(--panel,#fff);border:1px solid var(--line,#d4e2f4);border-radius:16px;margin:12px 0;padding:0 16px;font-size:15px}
+.deals summary{cursor:pointer;padding:15px 0;line-height:1.45;font-weight:700;color:var(--accent,#1159ba)}
+.deals p{margin:0 0 16px;font-size:14px;line-height:1.5}
+.deals details{border-top:1px solid var(--line,#d4e2f4)}
+.deals details div{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.deals a{padding:10px;border:1px solid var(--line,#d4e2f4);border-radius:10px;text-decoration:none;font-size:14px}
+.deals a:hover,.deals a:focus-visible{background:#1159ba;color:white}
