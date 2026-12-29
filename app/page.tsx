@@ -65,6 +65,15 @@ export default function Page(){
 
  const [data,set]=useState<{rows:Fare[],status:Status[],today:string,last:string}>({rows:[],status:[],today:'',last:''}),[tab,T]=useState(0),[origin,O]=useState(''),[trip,D]=useState(''),[sort,S]=useState('price'),[n,N]=useState(1),[saved,B]=useState<Fare[]>([]),[modal,M]=useState<Fare|string>(''),[progress,P]=useState(-1),[msg,A]=useState('')
  const api=typeof window!=='undefined'&&['jormaprn.github.io','lennuleid.pages.dev'].includes(window.location.hostname)?'https://lennuleid-tll-rix-jp.jormaparn.chatgpt.site/api':'/api'
+ function track(event:string,x?:Fare){
+  if((navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl===true||navigator.doNotTrack==='1')return
+  const domain=document.referrer?new URL(document.referrer).hostname:''
+  const source=!domain||domain===location.hostname?'direct':/(^|\.)google\.[a-z.]+$/.test(domain)?'google':/(^|\.)(facebook|instagram|tiktok|linkedin|x)\.com$/.test(domain)?'social':'other'
+  void fetch(api.replace(/\/api$/,'/traffic'),{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:event+':'+(x?x.o+'-'+x.c:source),keepalive:true}).catch(()=>{})
+ }
+ const counted=useRef(false)
+ useEffect(()=>{if(!counted.current){counted.current=true;track('view')}},[])
+ function inspect(x:Fare){M(x);track('open',x)}
  async function read(){const r=await fetch(api+'',{cache:'no-store'});if(!r.ok)throw Error();const v=await r.json() as typeof data;set(v);return v}
  const busy=useRef(false)
  const [expanded,expand]=useState(false)
@@ -88,7 +97,7 @@ export default function Page(){
  P(0);A('');let done=0,fail=0
  try{for(let i=0;i*9<urls.length;i+=3)await Promise.all([i,i+1,i+2].filter(b=>b*9<urls.length).map(async b=>{try{const r=await fetch(api+'?batch='+b,{method:'POST',headers:{'x-sync':'1'}});if(!r.ok)throw Error();done+=(await r.json() as Status[]).length}catch{fail++}P(done)}))
  const v=await read();A(fail?'Osa allikate kontroll katkes. Säilitasin varasemad hinnad.':!v.status.some((s:Status)=>s.state.includes('leidu'))?'Uusi hindu ei saanud lugeda. Kuvan varem leitud hindu.':'')}catch{A('Kontroll katkes. Proovi uuesti.')}finally{busy.current=false;P(-1)}}
- function toggle(x:Fare){const a=saved.some(y=>id(y)===id(x))?saved.filter(y=>id(y)!==id(x)):[...saved,x];B(a);try{localStorage.lennud=JSON.stringify(a)}catch{A('Brauser ei lubanud lemmikuid püsivalt salvestada.')}}
+ function toggle(x:Fare){if(!saved.some(y=>id(y)===id(x)))track('save',x);const a=saved.some(y=>id(y)===id(x))?saved.filter(y=>id(y)!==id(x)):[...saved,x];B(a);try{localStorage.lennud=JSON.stringify(a)}catch{A('Brauser ei lubanud lemmikuid püsivalt salvestada.')}}
  const [start,F]=useState(''),[end,E]=useState(''),[back,R]=useState(''),[query,Q]=useState('')
  const [bag,G]=useState('')
  const extras=(x:Fare)=>luggage(x,n,bag)
@@ -143,11 +152,11 @@ export default function Page(){
  <FlightMap fares={matching.map(x=>({location:x.location,amount:total(x)}))} selected={selected} choose={selectCountry} en={en} cash={cash} estimate={!!bag||n>1}/>
  <div className="summary"><b aria-live="polite">{data.today?rows.length+(rows.length===1?t(' lend'):t(' lendu')):t('Laadin…')}</b><small>{t('Ühe päeva jaoks vali ainult väljumine. Vahemiku jaoks lisa lõppkuupäev.')}</small></div>
  <div className="table"><div className="row head"><span>#</span>{column('city',t('Sihtkoht'))}{column('date',t('Kuupäev'))}{column('duration',t('Kestus'))}{column('air',t('Lennufirma'))}{column('price',t('Hind'))}</div>
- {rows.map((x,i)=>{let stale=tab===1&&!data.rows.some(y=>id(y)===id(x));let marked=saved.some(y=>id(y)===id(x));return <div key={id(x)} className="row"><span className="rank">{i+1}</span><button className="dest" onClick={()=>M(x)}><b>{t(x.city)}</b><small>{x.o} {x.r?<ArrowLeftRight/>:<ArrowRight/>} {x.c}</small></button>
+ {rows.map((x,i)=>{let stale=tab===1&&!data.rows.some(y=>id(y)===id(x));let marked=saved.some(y=>id(y)===id(x));return <div key={id(x)} className="row"><span className="rank">{i+1}</span><button className="dest" onClick={()=>inspect(x)}><b>{t(x.city)}</b><small>{x.o} {x.r?<ArrowLeftRight/>:<ArrowRight/>} {x.c}</small></button>
  <div><b>{full(x.d)}{x.r?' – '+full(x.r):''}</b><small>{x.r?t('Edasi-tagasi'):t('Üks suund')}</small>{[x.outTimes,x.backTimes].map((times,i)=>times?.length?<small key={i} className="departureTimes">{x.r?(i?'← ':'→ '):(en?'Direct ':'Otse ')}{times.length===1?times[0].split(' ')[0]:times.map(line=>line.slice(0,5)).join(' · ')}</small>:null)}</div><div className="stay" data-oneway={!x.r}>{x.r?nights(x)+(nights(x)===1?t(' öö'):t(' ööd')):'–'}</div>
  <div className="carrier"><div className="air"><i className={x.air.split(' ')[0]}><Plane fill="currentColor"/></i>{x.air}</div><small className={x.seats?'known':''}>{x.seats?(en?x.seats+' seats left':x.seats+' kohta alles'):(en?'Seats unknown':'Kohti teadmata')}</small></div>
  <div className="price"><b>{bag?'≈ ':''}{cash(total(x))}</b><small>{stale?t('Varasem hind'):bag?t('Pagas +')+cash(extras(x).fee):n>1?t('Hinnang'): t('Vaadatud ')+date(x.seen)}</small></div>
- <button className="view" aria-label={t('Vaata lendu ')+t(x.city)+' '+full(x.d)} onClick={()=>M(x)}>{t('Vaata lendu')}</button><button className="save" aria-pressed={marked} aria-label={(marked?t('Eemalda '):t('Salvesta '))+t(x.city)+' '+full(x.d)+' '+x.o} onClick={()=>toggle(x)}><Bookmark fill={marked?'#1262da':'none'} color={marked?'#1262da':'currentColor'}/></button></div>})}
+ <button className="view" aria-label={t('Vaata lendu ')+t(x.city)+' '+full(x.d)} onClick={()=>inspect(x)}>{t('Vaata lendu')}</button><button className="save" aria-pressed={marked} aria-label={(marked?t('Eemalda '):t('Salvesta '))+t(x.city)+' '+full(x.d)+' '+x.o} onClick={()=>toggle(x)}><Bookmark fill={marked?'#1262da':'none'} color={marked?'#1262da':'currentColor'}/></button></div>})}
  {!rows.length&&<p>{!data.today?t('Laadin lende…'):tab?t('Sobivaid salvestatud lende pole. Lisa lend järjehoidja ikooniga.'):t('Selleks ajaks pole veel hindu leitud. Vali teine kuu või tühjenda filtrid.')}{data.today&&<button className="mobile blue" onClick={reset}>{t('Tühjenda filtrid')}</button>}</p>}</div>
  <footer>{t('Hinnad võivad muutuda. Lõpliku hinna, pagasi ja vabade kohtade arvu kinnitab müüja.')} <button onClick={()=>{T(2);window.scrollTo(0,0)}}>{t('Vaata allikaid')}</button></footer></>}
  </main>
@@ -158,5 +167,5 @@ export default function Page(){
  <small>{en?'Seat counts apply to the displayed fare at the time checked. Confirm availability with the seller.':'Kohtade arv kehtib näidatud hinnale kontrollimise hetkel. Kinnita saadavus müüja juures.'}</small>{details&&<div className="fees"><b>{t('Pagasi lisakulu kogu reisile')}</b><small>{n} {n===1?t('reisija'):t('reisijat')} · {details.count} {details.count===1?t('suund'):t('suunda')} · {t("Piletid")} {cash(n*modal.p)}</small>
  {([['',t('Lisapagasita'),null],['c',t('Suurem käsipagas × ')+n,details.cabin],['h',t('1 kohver · ')+details.rate.kg+' kg',details.hold],['both',t('Mõlemad'),{lo:details.cabin.lo+details.hold.lo,hi:details.cabin.hi+details.hold.hi,mid:details.cabin.mid+details.hold.mid}]] as const).map(([k,label,amount])=><button key={k} aria-pressed={bag===k} onClick={()=>G(k)}><span>{label}{amount&&<small>{cash(amount.lo)} – {cash(amount.hi)}</small>}</span><b>+{cash(amount?.mid||0)}</b></button>)}
  <small>{details.rate.link?t('Aluseks on lennufirma Euroopa lendude veebihinnad. '):t('Ligikaudne eelarve, konkreetne piletitariif on teadmata. ')}{t('Arvutus kasutab hinnavahemiku keskpunkti. Väike istmealune kott on arvestatud piletihinda. Jätkulendudel võib lisanduda tasu iga lennu eest.')} {details.rate.link&&<a href={details.rate.link} target="_blank" rel="noreferrer">{t('Hinnakiri')}</a>}</small></div>}
- <h2>{cash(total(modal))} <small>{t('hinnang kokku')}</small></h2><a href={urls[modal.src]} rel="noreferrer" target="_blank">{t('Allikas ·')} {host(modal.src)}</a><p>{t('Vali pagas ostulehel uuesti ja kontrolli lõpphinda.')}</p><a className="blue" href={buy(modal,n)} target="_blank" rel="noreferrer">{t('Otsi pileteid ·')} {modal.air==='Ryanair'?'Ryanair':'KAYAK'}</a></>}
+ <h2>{cash(total(modal))} <small>{t('hinnang kokku')}</small></h2><a href={urls[modal.src]} rel="noreferrer" target="_blank">{t('Allikas ·')} {host(modal.src)}</a><p>{t('Vali pagas ostulehel uuesti ja kontrolli lõpphinda.')}</p><a className="blue" onClick={()=>track('buy',modal)} href={buy(modal,n)} target="_blank" rel="noreferrer">{t('Otsi pileteid ·')} {modal.air==='Ryanair'?'Ryanair':'KAYAK'}</a></>}
  </div></dialog>}</>}
