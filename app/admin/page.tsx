@@ -6,7 +6,7 @@ import {getChatGPTUser,chatGPTSignInPath,chatGPTSignOutPath} from '../chatgpt-au
 import './stats.css'
 
 export const dynamic='force-dynamic'
-export const metadata={title:'LennuLeid · Külastusstatistika',robots:{index:false,follow:false}}
+export const metadata={title:'FlyTreasure · Külastusstatistika',robots:{index:false,follow:false}}
 const iso=(d:Date)=>d.toISOString().slice(0,10)
 const short=(day:string)=>day.slice(5).split('-').reverse().join('.')
 const sources:Record<string,string>={direct:'Otsene või teadmata',google:'Google',social:'Sotsiaalmeedia',other:'Muud veebilehed'}
@@ -14,7 +14,7 @@ export default async function Admin({searchParams}:{searchParams:Promise<{days?:
  const user=await getChatGPTUser()
  const owner=(env as {ADMIN_EMAIL?:string}).ADMIN_EMAIL?.trim().toLowerCase()
  if(!user||!owner||user.email.toLowerCase()!==owner)return <main className="stats"><section>
- <h1>LennuLeid · Admin</h1>
+ <h1>FlyTreasure · Admin</h1>
  <p>{user?'Sellel kontol pole vaatamisõigust.':'Statistikat näeb ainult lehe haldaja.'}</p>
  <a className="pill" href={user?chatGPTSignOutPath('/admin'):chatGPTSignInPath('/admin')} target="_top">{user?'Logi välja':'Logi sisse ChatGPT kontoga'}</a> <a href="/">Tagasi lendude juurde</a>
  </section></main>
@@ -33,7 +33,7 @@ export default async function Admin({searchParams}:{searchParams:Promise<{days?:
   {list.map(([name,value])=><div className="statLine" key={name}><span>{sources[name]||name.replace('-',' → ')}</span><b>{value}</b><div style={{width:100*value/list[0][1]+'%'}}/></div>)}</section>
  }
  return <main className="stats">
- <div className="statNav"><a href="/">← LennuLeid</a><a href={chatGPTSignOutPath('/admin')} target="_top">Logi välja</a></div>
+ <div className="statNav"><a href="/">← FlyTreasure</a><a href={chatGPTSignOutPath('/admin')} target="_top">Logi välja</a></div>
  <h1>Külastusstatistika</h1>
  <div className="statNav"><span>{short(dates[0])} – {short(today)} · Eesti aeg</span><div>{[7,30,90].map(d=><a key={d} className={d===days?'pill':''} href={'/admin?days='+d}>{d} päeva</a>)}</div></div>
  <div className="statCards">{[['view','Lehevaatamised'],['open','Avatud pakkumised'],['save','Salvestamised'],['buy','Klikid müüja lehele']].map(([key,title])=><section key={key}>{title}<b>{count(key)}</b>Täna {count(key,today)}</section>)}</div>
